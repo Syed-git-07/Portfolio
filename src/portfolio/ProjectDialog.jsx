@@ -13,18 +13,19 @@ import "./project-dialog.css";
 
 const external = { target: "_blank", rel: "noopener noreferrer" };
 const dimensions = {
-  "fee-portal": [1440, 1077],
+  "fee-portal": [1920, 1227],
   collection: [1101, 529],
-  "payment-mobile": [390, 1013],
-  "receipt-half": [374, 707],
-  "print-checkout": [1100, 740],
+  "payment-mobile": [780, 1914],
+  "receipt-half": [780, 1320],
+  "print-station": [1600, 960],
+  "print-order": [780, 1688],
   "print-upload": [1280, 900],
   "nec-signin": [1440, 900],
   "keycloak-admin": [1280, 720],
   ims: [1280, 784],
   "kr-exports": [1917, 961],
   riskguard: [1440, 2365],
-  scheduler: [1380, 880],
+  scheduler: [1920, 1240],
   youtube: [1200, 800],
 };
 // The frame is in normal flow at the handoff. Above it, the transform cancels

@@ -2,11 +2,12 @@ import { FillControl } from "./HomeInteractions";
 import ValidationThreads from "./ValidationThreads";
 import { SignaturePad } from "./reference/SignaturePad";
 import { useLayoutEffect, useRef, useState } from "react";
-import { ArrowUpRight, Check } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { contactEndpoint } from "./backend";
+import "./contact-post.css";
 
 const localAnimationTrial =
-  import.meta.env.DEV &&
+  import.meta.env.MODE === "development" &&
   ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
 
 export default function Contact({ profile }) {
@@ -71,24 +72,24 @@ export default function Contact({ profile }) {
     return () => observer.disconnect();
   }, [caret, values]);
   const scene = useRef(null);
-  const locked = phase !== "writing";
+  const locked = phase === "sending" || phase === "sent";
   const [finished, setFinished] = useState(false);
   useLayoutEffect(() => {
-    if (phase !== "sent") return;
-    const flight = scene.current.querySelector(".mail-object").getAnimations();
+    if (phase !== "sent" && phase !== "arriving") return;
     let active = true;
-    Promise.allSettled(flight.map((animation) => animation.finished)).then(
-      () => {
-        if (active) setFinished(true);
-      },
-    );
+    const moves = scene.current.querySelector(".post-mail").getAnimations();
+    Promise.allSettled(moves.map((move) => move.finished)).then(() => {
+      if (!active) return;
+      if (phase === "sent") setFinished(true);
+      else setPhase("writing");
+    });
     return () => {
       active = false;
     };
   }, [phase]);
   function reset() {
     setFinished(false);
-    setPhase("writing");
+    setPhase("arriving");
     setSignature(null);
     setPadVersion((v) => v + 1);
     setValues({ name: "", email: "", message: "", website: "" });
@@ -161,10 +162,14 @@ export default function Contact({ profile }) {
       );
     }
   }
-  const renderNote = (fieldValue) => (
+  // Long names and addresses are written smaller so they stay on one line.
+  const fit = (value) => ({
+    "--fit": Math.max(0.5, Math.min(1, 19 / (value.length || 1))),
+  });
+  const note = (fieldValue) => (
     <>
-      <div className="note-meta">
-        <span>CONTACT NOTE</span>
+      <div className="post-meta">
+        <span>Contact note</span>
         <span>
           {new Intl.DateTimeFormat("en-GB", {
             day: "numeric",
@@ -173,22 +178,21 @@ export default function Contact({ profile }) {
           }).format(new Date())}
         </span>
       </div>
-      <div className="note-row">
-        <small>Name</small>
-        <span className="ink-line">{fieldValue("name")}</span>
-      </div>
-      <div className="note-row">
+      <div className="post-row">
         <small>From</small>
-        <span className="ink-line">{fieldValue("email")}</span>
+        <span className="ink-line" style={fit(values.name)}>
+          {fieldValue("name")}
+        </span>
       </div>
-      <div className="ink-line letter-message">
-        <small>Message</small>{fieldValue("message")}
+      <div className="post-row">
+        <small>Reply to</small>
+        <span className="ink-line" style={fit(values.email)}>
+          {fieldValue("email")}
+        </span>
       </div>
+      <div className="ink-line post-message">{fieldValue("message")}</div>
     </>
   );
-  const letterContent = renderNote(ink);
-  const flatContent =
-    phase === "sent" ? renderNote((field) => values[field]) : null;
   return (
     <section id="contact" className="contact section">
       <div className="contact-grid">
@@ -289,7 +293,7 @@ export default function Contact({ profile }) {
                 {values.message.length} / 5000
               </small>
               <FillControl disabled={locked}>
-                {finished ? "Done" : locked ? "Sending…" : "Send message"}
+                {finished ? "Sent" : locked ? "Sending…" : "Send message"}
               </FillControl>
             </div>
             <ValidationThreads />
@@ -299,39 +303,42 @@ export default function Contact({ profile }) {
             <ArrowUpRight size={15} />
           </a>
         </div>
-        <div className={`letter-scene ${phase}`} ref={scene}>
-          <div className="mail-object" aria-hidden="true">
-            <div className="envelope-back" />
-            <div className="mail-pocket">
-              <div className="letter" ref={sheet}>
-                <div className="paper-content">{letterContent}</div>
-                {phase === "sent" &&
-                  ["upper", "lower"].map((side) => (
-                    <div key={side} className={`paper-fold ${side}`}>
-                      <div className="paper-face">
-                        <div className="paper-copy">{flatContent}</div>
-                      </div>
-                      <div className="paper-reverse" />
-                    </div>
-                  ))}
-                <span className="pen" />
-              </div>
+        <div className="post" data-phase={phase} ref={scene}>
+          <div className="post-mail" aria-hidden="true">
+            <div className="post-back" />
+            <div className="post-lining" />
+            <div className="post-letter" ref={sheet}>
+              <div className="post-sheet">{note(ink)}</div>
+              {phase === "sent" &&
+                ["upper", "lower"].map((side) => (
+                  <div key={side} className={`post-fold is-${side}`}>
+                    <i>
+                      <div>{note((field) => values[field])}</div>
+                    </i>
+                    <i />
+                  </div>
+                ))}
+              <span className="post-pen" />
             </div>
-            <div className="envelope-front" />
-            <div className="envelope-flap" />
-            <div className="seal" />
+            <div className="post-front" />
+            <div className="post-flap" />
+            <div className="post-seal" />
           </div>
-          {finished && (
-            <div className="sent-stamp">
-              <Check size={30} aria-hidden="true" />
-              {!localAnimationTrial && (
-                <strong role="status">Message sent</strong>
-              )}
-              <button type="button" className="contact-send" onClick={reset}>
-                Write another
-              </button>
-            </div>
-          )}
+          <div role="status">
+            {finished && (
+              <div className="post-sent">
+                <strong>Message sent</strong>
+                <p>
+                  I’ll reply to
+                  <br />
+                  {values.email}
+                </p>
+                <button type="button" onClick={reset}>
+                  Write another
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </section>

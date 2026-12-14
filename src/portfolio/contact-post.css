@@ -1,0 +1,424 @@
+/* The contact letter: written beside the form, then folded, sealed and sent.
+   --unit is 1% of the envelope width; every other size follows from it. */
+.post {
+  position: relative;
+  container-type: inline-size;
+  height: 530px;
+}
+.post-mail {
+  --unit: min(1cqw, 4px);
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: calc(var(--unit) * 100);
+  height: calc(var(--unit) * 50.8);
+  margin-left: calc(var(--unit) * -50);
+}
+.post-mail > * {
+  position: absolute;
+}
+.post-back,
+.post-front {
+  inset: 0;
+  background: url("/assets/contact/envelope-back.webp") center / 100% 100%;
+  border-radius: 4px;
+}
+.post-back {
+  z-index: 0;
+  box-shadow:
+    0 2px 3px #16305a24,
+    0 18px 30px -10px #16305a59;
+}
+.post-front {
+  z-index: 3;
+  background-image: url("/assets/contact/envelope-front.webp");
+}
+.post-lining,
+.post-flap {
+  left: 0;
+  width: 100%;
+}
+.post-lining {
+  bottom: 99.4%;
+  height: calc(var(--unit) * 34.4);
+  z-index: 1;
+  transform-origin: bottom;
+  transform: perspective(1200px) rotateX(79deg);
+  background: url("/assets/contact/flap-lining.webp") center / 100% 100%;
+}
+.post-flap {
+  top: 0;
+  height: calc(var(--unit) * 36.6);
+  z-index: 4;
+  visibility: hidden;
+  transform-origin: top;
+  background: url("/assets/contact/flap-paper.webp") center / 100% 100%;
+}
+.post-seal {
+  z-index: 5;
+  left: 50%;
+  top: 65%;
+  width: 19%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  opacity: 0;
+  background: url("/assets/contact/wax-seal.webp") center / contain;
+}
+.post-letter {
+  --inset: calc(var(--unit) * 6);
+  left: 8.5%;
+  width: 83%;
+  aspect-ratio: 3/4;
+  bottom: 37%;
+  z-index: 5;
+}
+.post-sheet,
+.post-fold i {
+  background: #fcfcfd url("/assets/contact/note-paper.webp") center top / 100%
+    auto;
+}
+.post-sheet {
+  position: absolute;
+  inset: 0;
+  padding: var(--inset);
+  border-radius: 2px;
+  box-shadow:
+    0 1px 2px #16305a2e,
+    0 14px 26px -10px #16305a4d;
+}
+.post-meta,
+.post-row small,
+.post-message small {
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.05em;
+  color: #66728a;
+}
+.post-meta {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.post-row {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  align-items: center;
+}
+.post-row .ink-line {
+  height: 33px;
+  border-bottom: 1px solid #cfdcec;
+  font-size: calc(min(20px, 5.3cqw) * var(--fit, 1));
+  white-space: nowrap;
+}
+.post-message {
+  height: 224px;
+  margin-top: 10px;
+  background: repeating-linear-gradient(transparent 0 31px, #cfdcec 31px 32px);
+}
+.ink-line {
+  display: block;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font:
+    italic 20px/32px "Segoe Print",
+    "Bradley Hand",
+    cursive;
+  color: #1f3a9a;
+}
+.ink-point {
+  display: inline-block;
+  width: 0;
+  height: 1em;
+}
+.post-pen {
+  position: absolute;
+  z-index: 2;
+  top: var(--pen-y, 80px);
+  left: var(--pen-x, 80px);
+  width: 29px;
+  height: 173px;
+  margin: -171px 0 0 -14.5px;
+  transform-origin: 50% 99%;
+  transform: rotate(35deg);
+  background: url("/assets/contact/fountain-pen.webp") center / 100% 100%;
+  filter: drop-shadow(7px 5px 4px #14233f47);
+  pointer-events: none;
+  transition:
+    top 0.09s,
+    left 0.09s;
+}
+
+/* Sending: the pen lifts off the page. */
+.post[data-phase="sending"] .post-pen,
+.post[data-phase="sent"] .post-pen {
+  opacity: 0;
+  transform: translate(26px, -30px) rotate(40deg);
+  transition:
+    transform 0.26s cubic-bezier(0.3, 0, 0.5, 1),
+    opacity 0.22s 0.04s;
+}
+
+/* Sent: fold up, fold down, drop in, close, seal, fly. */
+.post[data-phase="sent"] .post-letter {
+  animation: post-drop 0.86s both;
+}
+.post[data-phase="sent"] .post-sheet {
+  clip-path: inset(33.2% 0);
+  box-shadow: none;
+}
+.post-fold {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 33.4%;
+  transform-style: preserve-3d;
+}
+.post-fold i {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  font-style: normal;
+  backface-visibility: hidden;
+}
+.post-fold i > div {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 299.4%;
+  padding: var(--inset);
+}
+.post-fold i:last-child {
+  transform: rotateX(180deg);
+  background:
+    linear-gradient(#e9f0f8d9, #d3dfecd9),
+    url("/assets/contact/note-paper.webp") center top / 100% auto;
+}
+.post-fold.is-lower {
+  bottom: 0;
+  transform-origin: top;
+  animation: post-fold-lower 0.27s cubic-bezier(0.45, 0.05, 0.4, 1) both;
+}
+.post-fold.is-lower i:first-child {
+  background-position: center bottom;
+}
+.post-fold.is-lower i > div {
+  inset: auto 0 0;
+}
+.post-fold.is-upper {
+  top: 0;
+  z-index: 1;
+  transform-origin: bottom;
+  animation: post-fold-upper 0.25s 0.2s cubic-bezier(0.45, 0.05, 0.4, 1) both;
+}
+.post[data-phase="sent"] .post-lining {
+  animation: post-lining 0.48s 0.62s both;
+}
+.post[data-phase="sent"] .post-flap {
+  animation: post-flap 0.1s 1.1s cubic-bezier(0.15, 0.6, 0.4, 1) both;
+}
+.post[data-phase="sent"] .post-seal {
+  animation: post-seal 0.17s 1.26s cubic-bezier(0.4, 0, 0.9, 0.6) both;
+}
+.post[data-phase="sent"] .post-mail {
+  animation: post-flight 2.12s both;
+}
+@keyframes post-fold-lower {
+  to {
+    transform: perspective(900px) rotateX(180deg);
+  }
+}
+@keyframes post-fold-upper {
+  to {
+    transform: perspective(900px) rotateX(-180deg);
+  }
+}
+@keyframes post-drop {
+  0% {
+    z-index: 5;
+    transform: none;
+  }
+  16% {
+    z-index: 2;
+  }
+  52% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
+  }
+  74% {
+    transform: translateY(-1.8%);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.7, 1);
+  }
+  100% {
+    z-index: 2;
+    transform: translateY(40%);
+  }
+}
+@keyframes post-lining {
+  0% {
+    transform: perspective(1200px) rotateX(79deg);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  36%,
+  80% {
+    transform: perspective(1200px) rotateX(0);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  100% {
+    transform: perspective(1200px) rotateX(-90deg);
+  }
+}
+@keyframes post-flap {
+  from {
+    visibility: visible;
+    transform: perspective(1200px) rotateX(90deg);
+  }
+  to {
+    visibility: visible;
+    transform: perspective(1200px) rotateX(0);
+  }
+}
+@keyframes post-seal {
+  from {
+    opacity: 0;
+    scale: 1.7;
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@keyframes post-flight {
+  0%,
+  67% {
+    transform: none;
+  }
+  70% {
+    transform: translateY(2px) scale(0.988);
+  }
+  75%,
+  80% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.5, 1);
+  }
+  88.5% {
+    opacity: 1;
+    transform: translate(-2%, 5%) rotate(-3.2deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.85, 0.75);
+  }
+  94% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(88%, -190%) rotate(11deg) scale(0.86);
+  }
+}
+
+.post-sent {
+  position: absolute;
+  inset: auto 0 34%;
+  display: grid;
+  justify-items: center;
+  color: white;
+  text-align: center;
+  animation: post-confirm 0.34s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.post-sent strong {
+  font-size: clamp(34px, 3.2vw, 46px);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+}
+.post-sent p {
+  max-width: 100%;
+  margin: 14px 0 20px;
+  font-size: 16px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.post-sent button {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: white;
+  color: #0b1a33;
+  font:
+    600 15px/1 "Schibsted Grotesk Variable",
+    sans-serif;
+  box-shadow: 0 8px 18px -8px #10295a80;
+  cursor: pointer;
+  transition: scale 0.16s;
+}
+.post-sent button:active {
+  scale: 0.96;
+}
+.post-sent button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+@keyframes post-confirm {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* A fresh envelope and a blank sheet for the next message. */
+.post[data-phase="arriving"] .post-mail {
+  animation: post-arrive 0.75s both;
+}
+.post[data-phase="arriving"] .post-lining {
+  animation: post-lining-settle 0.28s 0.2s ease-in both;
+}
+.post[data-phase="arriving"] .post-letter {
+  animation: post-letter-arrive 0.42s 0.12s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.post[data-phase="arriving"] .post-pen {
+  animation: post-pen-arrive 0.25s 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes post-arrive {
+  from {
+    opacity: 0;
+  }
+  28%,
+  to {
+    opacity: 1;
+  }
+}
+@keyframes post-lining-settle {
+  from {
+    transform: perspective(1200px) rotateX(0);
+  }
+}
+@keyframes post-letter-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+@keyframes post-pen-arrive {
+  from {
+    opacity: 0;
+    transform: translate(26px, -30px) rotate(40deg);
+  }
+}
+@media (max-width: 700px) {
+  .post {
+    height: 470px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .post *,
+  .post-sent {
+    animation: none !important;
+    transition: none !important;
+  }
+  .post[data-phase="sent"] .post-mail {
+    opacity: 0;
+  }
+}

@@ -7,7 +7,6 @@ import {
   Search,
   SunMoon,
 } from "lucide-react";
-import ButtonAnatomy from "./ButtonAnatomy";
 import "./homepage.css";
 
 const destinations = [
@@ -110,8 +109,4 @@ export function HomeNavigation({ onSearch }) {
       </button>
     </header>
   );
-}
-
-export default function HomePage({ profile, paused }) {
-  return <ButtonAnatomy profile={profile} paused={paused} />;
 }

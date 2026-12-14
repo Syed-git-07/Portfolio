@@ -1,6 +1,7 @@
 import ProjectDialog from "./ProjectDialog";
-import { useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import {
+  AnimatePresence,
   motion,
   useMotionValue,
   useMotionValueEvent,
@@ -13,7 +14,9 @@ import {
   ProjectDescription,
   BrowserBar,
 } from "./ProjectPresentation";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { safeUrl } from "./content";
+import { isShipped, projectCover } from "./projectCovers";
 import "./project-index.css";
 
 const captures = {
@@ -24,8 +27,9 @@ const captures = {
     ["Receipt printing", "receipt-half"],
   ],
   achuppori: [
-    ["Slide to pay", "print-checkout"],
+    ["Print station", "print-station"],
     ["Document upload", "print-upload"],
+    ["Order summary", "print-order"],
   ],
   sso: [
     ["Single sign-on", "nec-signin"],
@@ -36,9 +40,10 @@ function gallery(p) {
   const src = safeUrl(p.image, "media");
   const list = captures[p.id];
   if (!list) return src ? [[p.title, src]] : [];
+  const own = src && !isShipped(src);
   return list.map(([label, name], i) => [
     label,
-    i === 0 && src ? src : "/assets/projects/" + name + ".webp",
+    i === 0 && own ? src : "/assets/projects/" + name + ".webp",
   ]);
 }
 function ProjectRow({ project, index, position, active, paused, onOpen }) {
@@ -97,8 +102,10 @@ function ProjectRow({ project, index, position, active, paused, onOpen }) {
     [0, 0.28, 0.62, 0.88, 1],
     [0, 0.025, 0.17, 0.78, 1],
   );
+  // The screen rises into place as its card opens, and sinks as it closes.
+  const lift = useTransform(amount, [0, 0.4, 1], ["26%", "18%", "0%"]);
   const radius = useTransform(amount, [0, 1], ["14px", "20px"]);
-  const images = gallery(project);
+  const cover = projectCover(project);
   const current = paused || active === index;
   return (
     <div
@@ -150,16 +157,61 @@ function ProjectRow({ project, index, position, active, paused, onOpen }) {
                 <ProjectDescription project={project} />
               </motion.span>
             )}
-            {images[0] && (
-              <span className="work-sheet-preview" data-project={project.id}>
+            {cover.src && (
+              <motion.span
+                className="work-sheet-preview"
+                style={paused ? {} : { y: lift }}
+                data-project={cover.screen ? project.id : undefined}>
                 <BrowserBar />
-                <img src={images[0][1]} alt="" draggable="false" />
-              </span>
+                <img src={cover.src} alt="" draggable="false" />
+              </motion.span>
             )}
           </span>
         </button>
       </motion.article>
     </div>
+  );
+}
+// The line for the current project rolls in word by word as the deck moves.
+function Statement({ project }) {
+  const words = (project.subtitle || project.title).trim().split(/\s+/);
+  return (
+    <p className="folio-statement">
+      <AnimatePresence initial={false}>
+        <motion.span
+          key={project.id}
+          initial="below"
+          animate="shown"
+          exit="above"
+        >
+          {words.map((word, i) => (
+            <Fragment key={i}>
+              <span className="folio-word">
+                <motion.span
+                  variants={{
+                    below: { y: "115%" },
+                    shown: {
+                      y: 0,
+                      transition: {
+                        duration: 0.6,
+                        delay: 0.1 + i * 0.035,
+                        ease: [0.22, 1, 0.36, 1],
+                      },
+                    },
+                    above: {
+                      y: "-115%",
+                      transition: { duration: 0.28, ease: [0.5, 0, 0.75, 0] },
+                    },
+                  }}
+                >
+                  {word}
+                </motion.span>
+              </span>{" "}
+            </Fragment>
+          ))}
+        </motion.span>
+      </AnimatePresence>
+    </p>
   );
 }
 export function ProjectDeck(props) {
@@ -214,12 +266,8 @@ function ProjectStack({ projects, onOpen, paused }) {
     >
       <div className="folio-stage">
         <div className="folio-intro">
-          <h2>
-            Selected
-            <br />
-            <em>projects.</em>
-          </h2>
-          <span>{projects.length} projects</span>
+          <h2 data-hidden={!paused || undefined}>Projects</h2>
+          {!paused && <Statement project={projects[active]} />}
           {!paused && (
             <div className="folio-nav">
               <button
@@ -227,15 +275,18 @@ function ProjectStack({ projects, onOpen, paused }) {
                 disabled={selectedIndex === 0}
                 onClick={() => navigate(-1)}
               >
-                ←
+                <ArrowLeft size={18} aria-hidden="true" />
               </button>
               <button
                 aria-label="Next project card"
                 disabled={selectedIndex === projects.length - 1}
                 onClick={() => navigate(1)}
               >
-                →
+                <ArrowRight size={18} aria-hidden="true" />
               </button>
+              <span>
+                {selectedIndex + 1} of {projects.length}
+              </span>
             </div>
           )}
         </div>

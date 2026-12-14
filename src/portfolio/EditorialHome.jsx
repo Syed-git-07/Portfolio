@@ -2,14 +2,17 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   motion,
   useScroll,
+  useSpring,
   useTransform,
 } from "motion/react";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Volume2, VolumeX } from "lucide-react";
 import { safeUrl } from "./content";
+import { leadProjects, projectCover } from "./projectCovers";
 import "@fontsource-variable/schibsted-grotesk";
 import "./editorial-home.css";
 import { DesktopNav, FillControl, FooterLetters } from "./HomeInteractions";
-import { AsciiWake } from "./reference/AsciiWake";
+import { About } from "./About";
+import { skillrack } from "./activity";
 export { EditorialPointer } from "./HomeInteractions";
 
 const links = [
@@ -28,24 +31,15 @@ const hue = {
   youtube: "#e7b586",
   ims: "#8984c4",
 };
-function ArrowLink({ href, children }) {
-  return (
-    <a className="ed-link" href={href}>
-      {children}
-      <i aria-hidden="true">
-        <ArrowRight size={15} />
-      </i>
-    </a>
-  );
-}
 function Media({ project, priority = false, lead = false }) {
-  const src = safeUrl(project.image, "media");
+  const { src, screen } = projectCover(project, "tall");
   const [failed, setFailed] = useState("");
   return (
     <div
       className="ed-art"
       style={{ "--art": hue[project.id] || "#799eb0" }}
       data-id={project.id}
+      data-screen={screen || undefined}
     >
       {src && failed !== src ? (
         <img
@@ -264,14 +258,15 @@ export function EditorialHeader({ profile, route, overlay }) {
 
 export function Hero({ profile, projects, opening, finish, paused }) {
   const [firstLine, ...otherLines] = profile.headline.trim().split(/\n+/);
-  const order = [...projects.slice(0, 4)];
-  const featured = order.findIndex((p) => p.id === "fee-portal");
-  if (featured > 0) order.unshift(...order.splice(featured, 1));
+  const order = leadProjects(projects);
   const hero = useRef(null);
   const [inView, setInView] = useState(false),
     [tucking, setTucking] = useState(false),
     [front, setFront] = useState(0);
   const count = order.length;
+  const tilt = { stiffness: 120, damping: 18, mass: 0.6 },
+    tiltX = useSpring(0, tilt),
+    tiltY = useSpring(0, tilt);
   useEffect(() => {
     let intersects = false;
     const sync = () => setInView(intersects && !document.hidden);
@@ -322,6 +317,16 @@ export function Hero({ profile, projects, opening, finish, paused }) {
       className="ed-hero ed-zone"
       id="home"
       aria-label="Introduction"
+      onPointerMove={(e) => {
+        if (paused || e.pointerType !== "mouse") return;
+        const box = e.currentTarget.getBoundingClientRect();
+        tiltX.set(((e.clientX - box.left) / box.width) * 2 - 1);
+        tiltY.set(((e.clientY - box.top) / box.height) * 2 - 1);
+      }}
+      onPointerLeave={() => {
+        tiltX.set(0);
+        tiltY.set(0);
+      }}
     >
       <h1 className="ed-intro">
         <strong>{profile.name}</strong>
@@ -333,8 +338,9 @@ export function Hero({ profile, projects, opening, finish, paused }) {
         <Wordmark name={profile.name} />
       </div>
       {order.length > 0 && (
-        <a
+        <motion.a
           className="ed-deck"
+          style={paused ? {} : { "--tilt-x": tiltX, "--tilt-y": tiltY }}
           href="#work"
           data-cursor="See Work"
           aria-label="See work"
@@ -362,7 +368,7 @@ export function Hero({ profile, projects, opening, finish, paused }) {
               </div>
             );
           })}
-        </a>
+        </motion.a>
       )}
       {opening && (
         <div
@@ -388,27 +394,34 @@ export function Hero({ profile, projects, opening, finish, paused }) {
     </section>
   );
 }
-function Statement({ paused }) {
+function Statement({ project, paused }) {
   const section = useRef(null),
     stage = useRef(null),
-    slot = useRef(null);
+    slot = useRef(null),
+    film = useRef(null);
+  const [muted, setMuted] = useState(true);
   const { scrollYProgress } = useScroll({
     target: section,
     offset: ["start start", "end end"],
   });
   const grow = useTransform(
     scrollYProgress,
-    [0, 0.12, 0.26, 0.4, 0.54, 0.6, 1],
-    [0, 0.025, 0.261, 0.78, 0.983, 1, 1],
+    [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 1],
+    [0, 0.015, 0.119, 0.402, 0.78, 0.954, 0.998, 1, 1],
+  );
+  const caption = useTransform(grow, [0.7, 0.96], [0, 1]);
+  const captionLift = useTransform(grow, [0.7, 1], [28, 0]);
+  const captionShown = useTransform(grow, (value) =>
+    value > 0.7 ? "visible" : "hidden",
   );
   const rise = useTransform(scrollYProgress, [0, 0.45], [0, -150]);
   const fall = useTransform(scrollYProgress, [0, 0.45], [0, 150]);
   const opacity = useTransform(
     scrollYProgress,
-    [0, 0.12, 0.4],
-    [1, 0.65, 0.12],
+    [0, 0.1, 0.2, 0.3, 0.4, 0.5],
+    [1, 0.82, 0.57, 0.31, 0.05, 0],
   );
-  const radius = useTransform(grow, [0, 0.55, 1], [40, 24, 0]);
+  const radius = useTransform(grow, [0, 0.4, 0.78, 1], [44, 26, 10, 0]);
   useLayoutEffect(() => {
     if (paused) return;
     const pin = stage.current,
@@ -434,13 +447,33 @@ function Statement({ paused }) {
       document.fonts.removeEventListener("loadingdone", measure);
     };
   }, [paused]);
+  useEffect(() => {
+    if (paused) return;
+    const video = film.current;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) video.play().catch(() => {});
+        else video.pause();
+      },
+      { rootMargin: "-5% 0px" },
+    );
+    observer.observe(section.current);
+    return () => {
+      observer.disconnect();
+      video.pause();
+    };
+  }, [paused]);
   return (
     <section
       className="ed-statement ed-zone"
       ref={section}
       aria-label="Portfolio statement"
     >
-      <div className="ed-pin" ref={stage}>
+      <motion.div
+        className="ed-pin"
+        ref={stage}
+        style={paused ? {} : { "--growth": grow }}
+      >
         <h2>
           <span className="ed-first-line">
             <motion.span
@@ -467,86 +500,51 @@ function Statement({ paused }) {
         </h2>
         <motion.div
           className="ed-reel"
-          style={paused ? {} : { "--growth": grow, borderRadius: radius }}
+          style={paused ? {} : { borderRadius: radius }}
         >
-          <img
-            src="/assets/projects/fee-portal.webp"
-            alt="NEC Fee Portal administrator overview with collection and payment charts"
-          />
-        </motion.div>
-      </div>
-    </section>
-  );
-}
-function Count({ value, paused }) {
-  return (
-    <span aria-label={String(value)} className="ed-count">
-      {String(value)
-        .split("")
-        .map((d, i) => (
-          <span key={i} aria-hidden="true">
-            <motion.i
-              initial={paused ? false : { y: 0 }}
-              whileInView={{ y: "-" + Number(d) * 10 + "%" }}
-              viewport={{ once: true }}
-              transition={{
-                duration: paused ? 0 : 0.75,
-                delay: paused ? 0 : i * 0.05,
-              }}
-            >
-              {Array.from({ length: 10 }, (_, n) => (
-                <b key={n}>{n}</b>
-              ))}
-            </motion.i>
-          </span>
-        ))}
-    </span>
-  );
-}
-function Profile({ content, paused }) {
-  const { profile: p, projects, certificates, achievements } = content;
-  return (
-    <section id="profile" className="ed-profile ed-section ed-zone">
-      <div className="ed-profile-intro">
-        <AsciiWake key={paused ? "still" : "interactive"} reach={60} />
-        <p className="ed-lede">{p.about}</p>
-      </div>
-      <div className="ed-profile-grid">
-        <div>
-          <div className="ed-stats">
-            {[
-              [projects.length, "Projects"],
-              [certificates.length, "Certificates"],
-              [achievements.length, "Achievements"],
-              [
-                new Set(projects.map((p) => p.category)).size,
-                "Project disciplines",
-              ],
-            ].map(([n, s]) => (
-              <div key={s}>
-                <Count value={n} paused={paused} />
-                <small>{s}</small>
-              </div>
-            ))}
-          </div>
-          <div className="ed-shortcuts">
-            <ArrowLink href="#journey">Education</ArrowLink>
-            <ArrowLink href="#credentials">Credentials</ArrowLink>
-            <ArrowLink href="#github-activity">Coding activity</ArrowLink>
-          </div>
-        </div>
-        {safeUrl(p.photo, "media") && (
-          <div className="ed-portrait">
-            <div data-image-entry="">
-              <img
-                src={safeUrl(p.photo, "media")}
-                alt={p.name}
-                loading="lazy"
-              />
+          <video
+            ref={film}
+            poster="/assets/video/kr-production.webp"
+            preload="none"
+            muted={muted}
+            loop={!paused}
+            controls={paused}
+            playsInline
+            aria-label="KR Exports production system introduction"
+          >
+            <source
+              src="/assets/video/kr-production-small.mp4"
+              type="video/mp4"
+              media="(max-width: 700px)"
+            />
+            <source src="/assets/video/kr-production.mp4" type="video/mp4" />
+          </video>
+          <motion.div
+            className="ed-reel-caption"
+            onClick={(event) => {
+              if (event.target.closest("a")) setMuted(true);
+            }}
+            style={paused ? {} : { opacity: caption, y: captionLift, visibility: captionShown }}
+          >
+            {project && <p>{project.description}</p>}
+            <div>
+              {!paused && (
+                <button
+                  type="button"
+                  className="ed-sound"
+                  aria-label={muted ? "Turn sound on" : "Turn sound off"}
+                  onClick={() => setMuted(!muted)}
+                >
+                  {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+                </button>
+              )}
+              <FillControl href={project ? "#project/" + project.id : "#work"}>
+                See the work
+              </FillControl>
             </div>
-          </div>
-        )}
-      </div>
+          </motion.div>
+        </motion.div>
+      </motion.div>
     </section>
   );
 }
@@ -591,7 +589,7 @@ export function EditorialContent({
   education,
   certifications,
   toolkit,
-  archive,
+  achievements,
   contact,
 }) {
   const { profile, projects } = content;
@@ -626,7 +624,7 @@ export function EditorialContent({
       { threshold: 0.12 },
     );
     document
-      .querySelectorAll(".ed-heading h2,.ed-profile-intro>.ed-lede")
+      .querySelectorAll(".ed-heading h2")
       .forEach((el) => observer.observe(el));
     return () => {
       observer.disconnect();
@@ -636,14 +634,17 @@ export function EditorialContent({
   return (
     <>
       <Hero {...{ profile, projects, opening, finish, paused }} />
-      <Statement paused={paused} />
-      <Profile {...{ content, paused }} />
+      <Statement
+        project={projects.find((p) => p.id === "kr-exports")}
+        paused={paused}
+      />
+      <About {...{ content, paused }} />
       {activity}
       {work}
       {education}
       {certifications}
+      {achievements}
       {toolkit}
-      {archive}
       {contact}
     </>
   );
@@ -687,6 +688,7 @@ export function EditorialFooter({ content }) {
                 ["GitHub", p.github],
                 ["LinkedIn", p.linkedin],
                 ["LeetCode", p.leetcode],
+                [skillrack.name, skillrack.href],
               ]
                 .filter(([, url]) => safeUrl(url))
                 .map(([name, url]) => (
@@ -708,7 +710,7 @@ export function EditorialFooter({ content }) {
               ["Activity", "github-activity"],
               ["Education", "journey"],
               ["Contact", "contact"],
-              ["Archive", "archive"],
+              ["Achievements", "achievements"],
               ...content.pages.map((s) => [s.title, "/pages/" + s.id]),
             ].map(([name, id]) => (
               <a key={id} href={"#" + id}>

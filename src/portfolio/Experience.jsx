@@ -1,5 +1,5 @@
 import { usePortfolioScroll } from "./usePortfolioScroll";
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import {
   AnimatePresence,
@@ -9,15 +9,17 @@ import {
 import {
   ArrowUpRight,
   Search,
-  FileText,
+  Plus,
   RotateCcw,
-  Download,
   Layers,
 } from "lucide-react";
 import Modal from "./Modal";
-import CertificateDrawer from "./CertificateDrawer";
+import Achievements from "./Achievements";
+import Certifications from "./Certifications";
 import GitHubActivity from "./GitHubActivity";
 import Contact from "./Contact";
+import { LinkPreview } from "./LinkPreview";
+import { skillrack } from "./activity";
 import { ProjectDeck, ProjectStory } from "./WorkShowcase";
 import "./showcase.css";
 import { HomeNavigation } from "./HomePage";
@@ -25,16 +27,10 @@ import { safeUrl } from "./content";
 import "./experience.css";
 import { EditorialContent, EditorialFooter, EditorialHeader, EditorialPointer } from "./EditorialHome";
 const Ball = lazy(() => import("./reference/Ball").then(module => ({ default: module.Ball })));
-const InfiniteSpiral = lazy(() => import("./reference/InfiniteSpiral"));
 
 const ext = { target: "_blank", rel: "noopener noreferrer" };
 const colours = ["#a8baff", "#bdc6d5", "#aea0f5", "#98c7d2"];
 
-const certImage = (c) =>
-  safeUrl(c.image, "media") ||
-  (["iiot", "iot", "english", "python", "deep-learning"].includes(c.id)
-    ? `/assets/certificates/${c.id}.webp`
-    : "/assets/certificate-placeholder.svg");
 const words = (s) =>
   s
     .split(",")
@@ -183,14 +179,12 @@ function SkillMeter({ skills }) {
   );
 }
 
-function Journey({ education, profile }) {
+function Journey({ education, profile, paused }) {
   const [index, setIndex] = useState(0),
     [flipped, setFlipped] = useState(false);
-  const selected = education[index];
   return (
     <section id="journey" className="new-journey">
       <div className="journey-top">
-        <span className="micro-label">04 — THE PERSON, THE PATH</span>
         <h2>
           Still curious.
           <br />
@@ -216,7 +210,6 @@ function Journey({ education, profile }) {
             </span>
           </span>
           <span className="profile-back">
-            <span className="micro-label">A LITTLE ABOUT ME</span>
             <strong>
               Hello,
               <br />
@@ -232,39 +225,39 @@ function Journey({ education, profile }) {
             <br />
             to building things that work.
           </p>
-          <div className="timeline-track">
+          <div className="path-rows">
             {education.map((e, i) => (
-              <button
-                key={e.id}
-                className={index === i ? "active" : ""}
-                onClick={() => setIndex(i)}
-                aria-pressed={index === i}
-              >
-                <span className="timeline-node">
-                  {index === i ? <motion.span layoutId="journey-node" /> : null}
-                </span>
-                <span>
-                  {e.period}
+              <div key={e.id}>
+                <button
+                  aria-expanded={index === i}
+                  onClick={() => setIndex(index === i ? -1 : i)}
+                >
+                  <time>{e.period}</time>
                   <strong>{e.title}</strong>
-                </span>
-                <ArrowUpRight size={17} />
-              </button>
+                  <Plus size={22} aria-hidden="true" />
+                </button>
+                <AnimatePresence initial={false}>
+                  {index === i && (
+                    <motion.div
+                      className="path-detail"
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{
+                        duration: paused ? 0 : 0.34,
+                        ease: [0.2, 0.7, 0.2, 1],
+                      }}
+                    >
+                      <div>
+                        <p>{e.note}</p>
+                        <p>{e.place}</p>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
             ))}
           </div>
-          {selected && (
-            <AnimatePresence mode="wait">
-              <motion.div
-                className="journey-detail"
-                key={selected.id}
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -10 }}
-              >
-                <span>{selected.place}</span>
-                <strong>{selected.note}</strong>
-              </motion.div>
-            </AnimatePresence>
-          )}
           <div className="profile-links">
             <a href={safeUrl(profile.github)} {...ext}>
               GitHub
@@ -274,6 +267,14 @@ function Journey({ education, profile }) {
               LinkedIn
               <ArrowUpRight size={16} />
             </a>
+            <a href={safeUrl(profile.leetcode)} {...ext}>
+              LeetCode
+              <ArrowUpRight size={16} />
+            </a>
+            <a href={skillrack.href} {...ext}>
+              {skillrack.name}
+              <ArrowUpRight size={16} />
+            </a>
             <a href={safeUrl(profile.resume, "media")} {...ext}>
               Résumé
               <ArrowUpRight size={16} />
@@ -281,157 +282,6 @@ function Journey({ education, profile }) {
           </div>
         </div>
       </div>
-    </section>
-  );
-}
-
-function Archive({ content, paused }) {
-  const [view, setView] = useState(null);
-  const [open, setOpen] = useState(false);
-  const items = useMemo(
-    () =>
-      content.certificates.map((c) => ({
-        id: c.id,
-        src: certImage(c),
-        alt: c.title,
-        href: `#certificate/${c.id}`,
-      })),
-    [content.certificates],
-  );
-  useEffect(() => {
-    const handle = () => {
-      const c = content.certificates.find(
-        (c) => location.hash === `#certificate/${c.id}`,
-      );
-      if (c) setView(c);
-    };
-    handle();
-    window.addEventListener("hashchange", handle);
-    return () => window.removeEventListener("hashchange", handle);
-  }, [content.certificates]);
-  return (
-    <section id="archive" className="new-archive">
-      <div
-        className="archive-orbit"
-        onClick={(event) => {
-          const link = event.target.closest("a");
-          const c = content.certificates.find(
-            (c) => link?.hash === `#certificate/${c.id}`,
-          );
-          if (c && !event.defaultPrevented) {
-            event.preventDefault();
-            setView(c);
-          }
-        }}
-      >
-        <Suspense fallback={null}>
-          <InfiniteSpiral
-          items={items}
-          animationMode={paused ? "drag" : "all"}
-          speed={0.35}
-          radius={185}
-          cardWidth={220}
-          cardHeight={155}
-          verticalSpacing={90}
-          cardsPerTurn={5}
-          centerScale={1}
-          edgeBlur={0}
-          imageFit="contain"
-          cardRadius={5}
-          />
-        </Suspense>
-      </div>
-      <div className="archive-content">
-        <span className="micro-label">05 — THE ARCHIVE</span>
-        <h2>
-          Learning,
-          <br />
-          <em>on record.</em>
-        </h2>
-        <div
-          className={`document-folder ${open ? "is-open" : ""}`}
-          onPointerEnter={() => setOpen(true)}
-          onPointerLeave={() => setOpen(false)}
-          onFocusCapture={() => setOpen(true)}
-        >
-          <div className="folder-back" />
-          {content.certificates.map((c, i) => (
-            <motion.button
-              className="folder-document"
-              key={c.id}
-              style={{
-                "--i": i,
-                "--n": content.certificates.length,
-                zIndex: i + 1,
-              }}
-              animate={{
-                x: open ? (i - (content.certificates.length - 1) / 2) * 53 : 0,
-                y: open ? -100 - Math.sin(i) * 15 : -i * 5,
-                rotate: open
-                  ? (i - (content.certificates.length - 1) / 2) * 9
-                  : 0,
-              }}
-              whileHover={{ y: -150, scale: 1.08, zIndex: 20 }}
-              drag
-              dragSnapToOrigin
-              onClick={() => setView(c)}
-              aria-label={`Open archived ${c.title}`}
-            >
-              <img src={certImage(c)} alt="" draggable="false" />
-              <span>{c.title}</span>
-            </motion.button>
-          ))}
-          <button
-            className="folder-front"
-            onClick={() => setOpen(true)}
-            aria-expanded={open}
-          >
-            <FileText size={24} />
-            <span>
-              Certificates<small>{content.certificates.length} documents</small>
-            </span>
-          </button>
-        </div>
-        <div className="archive-counts">
-          <div>
-            <Roll value={content.projects.length} />
-            <span>PROJECTS</span>
-          </div>
-          <div>
-            <Roll value={content.certificates.length} />
-            <span>CERTIFICATES</span>
-          </div>
-          <div>
-            <Roll value={content.achievements.length} />
-            <span>MILESTONES</span>
-          </div>
-        </div>
-        <div className="achievement-records">
-          {content.achievements.map((a) => (
-            <details key={a.id}>
-              <summary>{a.title}</summary>
-              <p>
-                {a.award} · {a.place}
-              </p>
-            </details>
-          ))}
-        </div>
-      </div>
-      {view && (
-        <Modal title={view.title} onClose={() => setView(null)}>
-          <div className="new-cert-modal">
-            <img src={certImage(view)} alt={view.title} />
-            <h2>{view.title}</h2>
-            <a
-              className="new-button"
-              href={safeUrl(view.file, "media")}
-              download
-            >
-              Download certificate <Download size={16} />
-            </a>
-          </div>
-        </Modal>
-      )}
     </section>
   );
 }
@@ -458,7 +308,7 @@ function SearchMenu({ content, onClose, onOpen }) {
             ["toolkit", "Toolkit"],
             ["credentials", "Certifications"],
             ["journey", "Education"],
-            ["archive", "Archive"],
+            ["achievements", "Achievements"],
             ["contact", "Contact"],
           ]
             .filter(([, n]) => n.toLowerCase().includes(query.toLowerCase()))
@@ -500,7 +350,7 @@ function SearchMenu({ content, onClose, onOpen }) {
               "Toolkit",
               "Certifications",
               "Education",
-              "Archive",
+              "Achievements",
               "Contact",
               ...content.projects.map((p) => p.title),
             ].some((n) => n.toLowerCase().includes(query.toLowerCase())) && (
@@ -520,11 +370,10 @@ const extraSections = new Set([
   "#toolkit",
   "#credentials",
   "#journey",
-  "#archive",
   "#contact",
 ]);
 function pageHandoff(transitionRef, from, to, change) {
-  const isDetail = (hash) => /^#(?:project|certificate)\//.test(hash);
+  const isDetail = (hash) => hash.startsWith("#project/");
   if (
     (from || "#home") === (to || "#home") ||
     to === "#main" ||
@@ -658,7 +507,8 @@ export default function Experience({ content }) {
     return () => window.removeEventListener("keydown", key);
   }, [page]);
   function target(hash) {
-    if (hash === "#notes" || hash === "#certifications") return document.getElementById("credentials");
+    if (["#notes", "#certifications", "#credentials"].includes(hash)) return document.getElementById("capabilities");
+    if (hash === "#archive") return document.getElementById("achievements");
     if (hash === "#featured") return document.getElementById("work");
     return (
       document.getElementById(hash.slice(1)) || document.getElementById("main")
@@ -862,8 +712,7 @@ export default function Experience({ content }) {
     if (
       !hash ||
       hash === "#/studio" ||
-      hash === "#/syed" ||
-      hash.startsWith("#certificate/")
+      hash === "#/syed"
     )
       return;
     const project = projectAt(hash);
@@ -942,19 +791,22 @@ export default function Experience({ content }) {
               />
             }
             education={
-              <Journey education={content.education} profile={profile} />
+              <Journey
+                education={content.education}
+                profile={profile}
+                paused={stopMotion}
+              />
             }
             certifications={
-              content.certificates.length > 0 && <CertificateDrawer certificates={content.certificates} paused={stopMotion} />
+              content.certificates.length > 0 && <Certifications certificates={content.certificates} paused={stopMotion} />
             }
             toolkit={
               base === "#toolkit" && <SkillMeter skills={content.skills} />
             }
-            archive={
-              (base === "#archive" || base.startsWith("#certificate/")) && (
-                <Archive
-                  content={content}
-                  onOpen={openProject}
+            achievements={
+              content.achievements.length > 0 && (
+                <Achievements
+                  achievements={content.achievements}
                   paused={stopMotion}
                 />
               )
@@ -1003,6 +855,7 @@ export default function Experience({ content }) {
       ) : (
         <>
           <EditorialFooter content={content} />
+          <LinkPreview content={content} paused={stopMotion} />
           <EditorialPointer
             paused={stopMotion}
             blocked={!!selected}

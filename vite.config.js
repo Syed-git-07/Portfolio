@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv } from "vite";
 import activity, { fetchCalendar } from "./api/github-activity.js";
+import skillrack, { fetchSkillRack } from "./api/skillrack.js";
 import leetcode, { fetchLeetCodeCalendar } from "./api/leetcode-activity.js";
 import { localLikes } from "./server/local-likes.js";
 import react from "@vitejs/plugin-react";
@@ -7,6 +8,8 @@ import { createGmailContactHandler } from "./api/contact.js";
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
+  // Inlined fonts become data: URLs, which the Content Security Policy blocks.
+  build: { assetsInlineLimit: 0 },
   plugins: [
     react(),
     {
@@ -46,6 +49,26 @@ export default defineConfig(({ mode }) => ({
           this.warn(
             "GitHub unavailable. Keeping the dated public calendar snapshot.",
           );
+        }
+      },
+    },
+    {
+      name: "skillrack",
+      configureServer(server) {
+        server.middlewares.use("/api/skillrack", skillrack);
+      },
+      configurePreviewServer(server) {
+        server.middlewares.use("/api/skillrack", skillrack);
+      },
+      async generateBundle() {
+        try {
+          this.emitFile({
+            type: "asset",
+            fileName: "skillrack.json",
+            source: JSON.stringify(await fetchSkillRack()),
+          });
+        } catch {
+          this.warn("SkillRack unavailable. Its preview will omit totals.");
         }
       },
     },

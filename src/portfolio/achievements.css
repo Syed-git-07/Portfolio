@@ -1,0 +1,279 @@
+/* Continues the blue that Certifications ends on and Contact begins with. */
+.feats {
+  position: relative;
+  padding-top: clamp(40px, 3.4vw, 70px);
+  overflow: clip;
+  background: linear-gradient(#2a58b8, #1b429b 34%, #1f48a4 62%, #2a58b8 92%);
+  color: white;
+}
+.feats.ed-zone h2 {
+  margin: 0 var(--gutter);
+  color: white;
+  font-size: clamp(42px, 5.5vw, 108px);
+  font-weight: 560;
+  line-height: 0.94;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+}
+.podium {
+  --tall: clamp(330px, min(27vw, 56svh), 520px);
+  --sunk: clamp(70px, 8vw, 150px);
+  position: relative;
+  margin-top: clamp(28px, 3.6vw, 70px);
+}
+.podium ul {
+  display: grid;
+  grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+  align-items: end;
+  gap: clamp(6px, 0.7vw, 14px);
+  margin: 0;
+  padding: 0 var(--gutter);
+  list-style: none;
+  overflow: clip;
+  overflow-clip-margin: 0px;
+}
+/* Each plinth climbs with the scroll, first places leading. */
+.podium li {
+  --climb: clamp(0, (var(--p, 1) - var(--late) * 0.1) / 0.72, 1);
+  --height: var(--tall);
+  translate: 0 calc((1 - var(--climb)) * 100%);
+}
+.podium li[data-rank="2"] {
+  --height: calc(var(--tall) * 0.8);
+}
+.podium li[data-rank="3"] {
+  --height: calc(var(--tall) * 0.66);
+}
+.plinth {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #0a1c45;
+  font: inherit;
+  text-align: left;
+}
+button.plinth {
+  cursor: pointer;
+}
+/* The window above the slot. Paper below its lower edge is inside the plinth. */
+.plinth .podium-paper {
+  position: relative;
+  display: block;
+  width: 88%;
+  margin: 0 auto -10px;
+  padding-top: 26px;
+  aspect-ratio: var(--ratio);
+  box-sizing: content-box;
+  clip-path: inset(-60px -60px 0);
+}
+.podium-paper img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 3px;
+}
+.plinth .podium-paper img {
+  translate: 0 102%;
+  rotate: 0deg;
+  transform-origin: 50% 100%;
+  box-shadow: 0 -6px 30px #0715366b;
+  transition:
+    translate 0.9s cubic-bezier(0.2, 1.1, 0.3, 1),
+    rotate 0.35s ease-out;
+}
+.podium[data-raised] .podium-paper img {
+  translate: 0 24%;
+  transition-delay: calc(var(--late) * 90ms), 0s;
+}
+.podium[data-raised] .plinth:is(:hover, :focus-visible) .podium-paper img {
+  translate: 0 3%;
+  rotate: var(--lean, 0deg);
+  transition-delay: 0s;
+}
+.plinth-top {
+  position: relative;
+  display: block;
+  height: 20px;
+  background: linear-gradient(#cfdef6, #f3f8ff);
+  clip-path: polygon(5% 0, 95% 0, 100% 100%, 0 100%);
+}
+.plinth-top::after {
+  content: "";
+  position: absolute;
+  inset: 6px 8% auto;
+  height: 7px;
+  border-radius: 9px;
+  background: linear-gradient(#0c2256, #35569c);
+}
+/* The sheet passes in front of the slot's far lip and behind its near one. */
+.plinth .podium-paper {
+  z-index: 1;
+}
+.plinth-face {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  box-sizing: border-box;
+  height: calc(var(--height) + var(--sunk));
+  padding: clamp(10px, 1vw, 20px) clamp(12px, 1.25vw, 26px);
+  background: linear-gradient(100deg, #fff 0 58%, #e8f0fc 100%);
+  mask-image: linear-gradient(#000 calc(100% - var(--sunk)), transparent);
+}
+.podium li[data-rank="1"] b {
+  font-size: clamp(92px, 11.6vw, 226px);
+}
+.plinth-face b {
+  display: flex;
+  color: #1746c8;
+  font-size: clamp(76px, 8.6vw, 168px);
+  font-weight: 600;
+  line-height: 0.86;
+  letter-spacing: -0.07em;
+}
+.plinth-face sup {
+  margin: 0.28em 0 0 0.16em;
+  font-size: 0.26em;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.plinth-face strong {
+  margin-top: clamp(12px, 1.2vw, 24px);
+  font-size: clamp(17px, 1.4vw, 27px);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+}
+.plinth-face > span,
+.plinth-face time {
+  margin-top: 7px;
+  color: #43557f;
+  font-size: clamp(13px, 0.92vw, 17px);
+  line-height: 1.3;
+}
+.plinth-face time {
+  margin-top: 2px;
+}
+.plinth:focus-visible {
+  outline: 3px solid white;
+  outline-offset: -3px;
+}
+.podium-clouds {
+  position: absolute;
+  inset: auto -5% calc(var(--sunk) * -0.6);
+  aspect-ratio: 1920 / 420;
+  background: url("/assets/achievements/cloud-bank.webp") center / 100% 100%;
+  pointer-events: none;
+  translate: calc((0.5 - var(--p, 1)) * 4%) calc((1 - var(--p, 1)) * 30%);
+}
+.feats-others {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: clamp(24px, 3vw, 60px);
+  margin: 0;
+  padding: clamp(70px, 7.5vw, 130px) var(--gutter) clamp(50px, 5vw, 90px);
+  list-style: none;
+}
+.feats-others li > * {
+  display: grid;
+  grid-template-columns: clamp(92px, 9vw, 168px) 1fr;
+  align-items: center;
+  gap: clamp(16px, 1.5vw, 28px);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: white;
+  font: inherit;
+  text-align: left;
+}
+.feats-others button {
+  cursor: pointer;
+}
+.feats-others .podium-paper {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1.3;
+}
+.feats-others .podium-paper img {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  min-height: 0;
+  rotate: -4deg;
+  box-shadow: 0 14px 26px -12px #071536a6;
+  transition:
+    rotate 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    scale 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.feats-others small,
+.feats-others strong,
+.feats-others span > span {
+  display: block;
+}
+.feats-others small,
+.feats-others span > span {
+  color: #d6e4fb;
+  font-size: clamp(13px, 0.92vw, 17px);
+  line-height: 1.35;
+}
+.feats-others strong {
+  margin: 4px 0 5px;
+  font-size: clamp(18px, 1.4vw, 27px);
+  font-weight: 600;
+  line-height: 1.14;
+  letter-spacing: -0.03em;
+}
+.feats-others button:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 8px;
+  border-radius: 4px;
+}
+@media (hover: hover) {
+  .feats-others button:hover img {
+    rotate: 0deg;
+    scale: 1.07;
+  }
+}
+@media (max-width: 860px) {
+  .podium {
+    margin-top: 24px;
+  }
+  .podium ul {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: min(62vw, 270px);
+    overflow: auto clip;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: var(--gutter);
+    scrollbar-width: none;
+  }
+  .podium ul::-webkit-scrollbar {
+    display: none;
+  }
+  .podium-clouds {
+    inset-inline: -10%;
+  }
+  .podium li {
+    --climb: clamp(0, var(--p, 1) / 0.72, 1);
+    scroll-snap-align: start;
+  }
+  .podium li[data-rank="1"] {
+    order: -1;
+  }
+}
+@media (max-width: 520px) {
+  .podium-clouds {
+    inset-inline: -60%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .podium-paper img,
+  .feats-others .podium-paper img {
+    transition: none;
+  }
+}

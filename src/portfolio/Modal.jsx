@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
-export default function Modal({ title, children, onClose, variant = "" }) {
+export default function Modal({ title, children, onClose, variant = "", style }) {
   const ref = useRef(null);
   useEffect(() => {
     const node = ref.current;
@@ -19,6 +19,7 @@ export default function Modal({ title, children, onClose, variant = "" }) {
     <dialog
       ref={ref}
       className={`modal ${variant}`}
+      style={style}
       aria-label={title}
       onCancel={onClose}
       onClick={(e) => {
